@@ -107,3 +107,5 @@ async def news(request: Request):
     )
 
 
+# what exactly privileges means? that an object can access specific data?
+# when it's usefull to use querytools in pgadmin?
