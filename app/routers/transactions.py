@@ -3,7 +3,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from app.schemas import (
     TransactionCreate,
     TransactionResponse,
-    TransactionUpdate
+    TransactionUpdate,
+    CurrentUser
 )
 
 from app.repositories.transaction_repository import (
@@ -28,7 +29,7 @@ router = APIRouter(
 @router.post("/create", response_model=TransactionResponse, status_code=201)
 def create_transaction_endpoint(
     new_transaction: TransactionCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> TransactionResponse:
 
     user_id = current_user["id"]
@@ -67,7 +68,7 @@ def create_transaction_endpoint(
 
 @router.get("/list", response_model=list[TransactionResponse])
 def list_transaction_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[TransactionResponse]:
 
     user_id = current_user["id"]
@@ -90,7 +91,7 @@ def list_transaction_endpoint(
 
 @router.get("/balance")
 def get_balance_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> dict[str, float]:
 
     user_id = current_user["id"]
@@ -108,7 +109,7 @@ def get_balance_endpoint(
 )
 def get_single_transaction_endpoint(
     transaction_id: int,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> TransactionResponse:
 
     user_id = current_user["id"]
@@ -142,7 +143,7 @@ def get_single_transaction_endpoint(
 def update_transaction_endpoint(
     transaction_id: int,
     updated_transaction: TransactionUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> TransactionResponse:
 
     update_data = updated_transaction.model_dump(exclude_unset=True)
@@ -199,7 +200,7 @@ def update_transaction_endpoint(
 @router.delete("/delete/{transaction_id}")
 def delete_transaction_endpoint(
     transaction_id: int,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> dict[str, str]:
 
     user_id = current_user["id"]

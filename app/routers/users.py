@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 
-from app.schemas import UserUpdate, UserResponse
+from app.schemas import UserUpdate, UserResponse, CurrentUser
 
 from app.repositories.user_repository import (
     update_user_profile,
@@ -30,7 +30,7 @@ def get_user_profile_endpoint(
 @router.put("/update", response_model=UserResponse)
 def update_user_profile_endpoint(
     user_data: UserUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> UserResponse:
 
     user_id = current_user["id"]
@@ -54,7 +54,7 @@ def update_user_profile_endpoint(
 
 @router.delete("/delete-profile")
 def delete_user_profile_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> dict[str, str]:
 
     user_id = current_user["id"]

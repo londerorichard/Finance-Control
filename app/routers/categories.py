@@ -3,7 +3,8 @@ from fastapi import APIRouter, HTTPException, Depends
 from app.schemas import (
     CreateCategory,
     UpdateCategory,
-    ResponseCategory
+    ResponseCategory,
+    CurrentUser
 )
 
 from app.auth.dependency import get_current_user
@@ -24,7 +25,7 @@ router = APIRouter(prefix="/categories", tags=["Categories"])
 @router.post("/create", response_model=ResponseCategory, status_code=201)
 def create_category_endpoint(
     new_category: CreateCategory,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> ResponseCategory:
 
     category_id = create_category(
@@ -40,7 +41,7 @@ def create_category_endpoint(
 
 @router.get("/list", response_model=list[ResponseCategory])
 def list_categories_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[ResponseCategory]:
 
     categories = list_categories(
@@ -59,7 +60,7 @@ def list_categories_endpoint(
 @router.get("/get-by-name", response_model=ResponseCategory)
 def get_category_by_name_endpoint(
     category_name: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> ResponseCategory:
 
     category = get_category_by_name(
@@ -82,7 +83,7 @@ def get_category_by_name_endpoint(
 @router.get("/get-by-id/{category_id}", response_model=ResponseCategory)
 def get_category_by_id_endpoint(
     category_id: int,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> ResponseCategory:
 
     category = get_category_by_id(
@@ -106,7 +107,7 @@ def get_category_by_id_endpoint(
 def update_category_endpoint(
     category_id: int,
     category_updated: UpdateCategory,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> ResponseCategory:
 
     updated = update_category(
@@ -134,7 +135,7 @@ def update_category_endpoint(
 @router.delete("/{category_id}")
 def delete_category_endpoint(
     category_id: int,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> dict[str, str]:
 
     deleted = delete_category(

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas import DashboardSummary, RecentTransaction
+from app.schemas import DashboardSummary, RecentTransaction, CurrentUser
 
 from app.repositories.dashboard_repository import (
     get_dashboard_summary,
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
 @router.get("/summary", response_model=DashboardSummary)
 def get_dashboard_summary_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> DashboardSummary:
 
     user_id = current_user["id"]
@@ -37,7 +37,7 @@ def get_dashboard_summary_endpoint(
     response_model=list[RecentTransaction]
 )
 def get_latest_transactions_endpoint(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[RecentTransaction]:
 
     latest_transactions = get_recent_transactions(current_user["id"])

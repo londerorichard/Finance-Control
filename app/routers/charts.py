@@ -9,7 +9,8 @@ from app.repositories.charts_repository import (
 from app.schemas import (
     MonthlyBalance,
     MonthlyIncomeExpenses,
-    CategoryExpense
+    CategoryExpense,
+    CurrentUser
 )
 
 from app.auth.dependency import get_current_user
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/charts", tags=["Charts"])
     response_model=list[MonthlyIncomeExpenses]
 )
 def income_expense_api(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[MonthlyIncomeExpenses]:
 
     return income_expense_chart(current_user["id"])
@@ -34,7 +35,7 @@ def income_expense_api(
     response_model=list[CategoryExpense]
 )
 def category_expenses_api(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[CategoryExpense]:
 
     return category_expenses_chart(current_user["id"])
@@ -45,7 +46,7 @@ def category_expenses_api(
     response_model=list[MonthlyBalance]
 )
 def monthly_balance_api(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> list[MonthlyBalance]:
 
     return monthly_balance_chart(current_user["id"])

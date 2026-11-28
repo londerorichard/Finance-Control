@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Request, Response
+from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.auth.oauth import oauth
@@ -12,6 +12,7 @@ from app.schemas import (
     UserLogin,
     UserResponse,
     PasswordChange,
+    CurrentUser
 )
 
 from app.repositories.user_repository import (
@@ -22,6 +23,8 @@ from app.repositories.user_repository import (
     get_user_by_email,
     create_google_user,
 )
+
+from app.exceptions.exceptions import InvalidCredentialsError
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -49,18 +52,16 @@ def login_user_endpoint(
     response: Response
 ) -> dict[str, str]:
 
-    user = login_user(
-        user_data.email,
-        user_data.password
-    )
+    try:
+        user = login_user(user_data.email, user_data.password)
 
-    if user is None:
+    except InvalidCredentialsError:
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
-    token = create_access_token(user["id"])
+    token = create_access_token(user.id)
 
     response.set_cookie(
         key="access_token",
@@ -77,7 +78,7 @@ def login_user_endpoint(
 
 @router.get("/me", response_model=UserResponse)
 def get_me(
-    current_user: UserResponse = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> UserResponse:
 
     return current_user
@@ -86,7 +87,7 @@ def get_me(
 @router.put("/change-password")
 def change_password_endpoint(
     password_data: PasswordChange,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser = Depends(get_current_user)
 ) -> dict[str, str]:
 
     change_password(

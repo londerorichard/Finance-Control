@@ -1,11 +1,16 @@
 from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 from enum import Enum
+from typing import TypedDict
 
 
 # ==========================================================
 # USER SCHEMAS
 # ==========================================================
+
+class CurrentUser(TypedDict):
+    id: int
+    email: str
 
 class UserCreate(BaseModel):
     email: EmailStr
