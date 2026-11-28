@@ -1,7 +1,8 @@
 from app.database.connection import get_connection
+import sqlite3
 
 
-def get_expenses_by_months(user_id):
+def get_expenses_by_months(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -25,12 +26,13 @@ def get_expenses_by_months(user_id):
         connection.close()
 
 
-def get_largest_expense_by_category(user_id):
+def get_largest_expense_by_category(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
+
         cursor.execute("""
             SELECT
                 c.id AS category_id,
@@ -52,12 +54,14 @@ def get_largest_expense_by_category(user_id):
         connection.close()
 
 
-def identify_unusual_spending(user_id):
-# Spending more than twice the average expense amount
+def identify_unusual_spending(user_id: int) -> list[sqlite3.Row]:
+    # Spending more than twice the average expense amount
+
     connection = get_connection()
-    
+
     try:
         cursor = connection.cursor()
+
         cursor.execute("""
             SELECT
                 t.id,

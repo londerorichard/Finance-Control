@@ -1,7 +1,8 @@
 from app.database.connection import get_connection
+import sqlite3
 
 
-def income_expense_chart(user_id):
+def income_expense_chart(user_id: int) -> list[sqlite3.Row]:
     connection = get_connection()
 
     try:
@@ -22,22 +23,19 @@ def income_expense_chart(user_id):
                         ELSE 0
                     END
                 ) AS total_expenses
-
             FROM transactions
             WHERE user_id = ?
             GROUP BY strftime('%Y-%m', created_at)
             ORDER BY month DESC
         """, (user_id,))
 
-        result = cursor.fetchall()
-
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def category_expenses_chart(user_id):
+def category_expenses_chart(user_id: int) -> list[sqlite3.Row]:
     connection = get_connection()
 
     try:
@@ -55,7 +53,6 @@ def category_expenses_chart(user_id):
                     ),
                     0
                 ) AS category_amount_total
-
             FROM categories c
             LEFT JOIN transactions t
                 ON c.id = t.category_id
@@ -65,15 +62,13 @@ def category_expenses_chart(user_id):
             ORDER BY category_amount_total DESC
         """, (user_id, user_id))
 
-        result = cursor.fetchall()
-
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def monthly_balance_chart(user_id):
+def monthly_balance_chart(user_id: int) -> list[sqlite3.Row]:
     connection = get_connection()
 
     try:
@@ -81,7 +76,7 @@ def monthly_balance_chart(user_id):
 
         cursor.execute("""
             WITH balance AS (
-                SELECT 
+                SELECT
                     strftime('%Y-%m', created_at) AS month,
                     SUM(
                         CASE
@@ -100,22 +95,16 @@ def monthly_balance_chart(user_id):
                 GROUP BY month
             )
 
-            SELECT 
+            SELECT
                 month,
                 monthly_income,
                 monthly_expense,
                 monthly_income - monthly_expense AS balance
             FROM balance
-            ORDER BY month DESC 
+            ORDER BY month DESC
         """, (user_id,))
 
-        result = cursor.fetchall()
-
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
-
-
-# 4. /charts/savings
-

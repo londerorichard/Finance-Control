@@ -1,16 +1,18 @@
 from app.database.connection import get_connection
+from app.schemas import TransactionType
 from datetime import datetime
+import sqlite3
 
 
 def create_transaction(
-    user_id,
-    amount,
-    transaction_type,
-    description,
-    category_id,
-    account
-):
-    
+    user_id: int,
+    amount: float,
+    transaction_type: TransactionType,
+    description: str | None,
+    category_id: int | None,
+    account: str
+) -> int | None:
+
     connection = get_connection()
 
     try:
@@ -49,8 +51,12 @@ def create_transaction(
         connection.close()
 
 
-def list_transactions(user_id, page=1, limit=20):
-    
+def list_transactions(
+    user_id: int,
+    page: int = 1,
+    limit: int = 20
+) -> list[sqlite3.Row]:
+
     connection = get_connection()
 
     try:
@@ -76,7 +82,7 @@ def list_transactions(user_id, page=1, limit=20):
         connection.close()
 
 
-def calculate_balance(user_id):
+def calculate_balance(user_id: int) -> float:
 
     connection = get_connection()
 
@@ -91,10 +97,8 @@ def calculate_balance(user_id):
                         CASE
                             WHEN transaction_type = 'income'
                                 THEN amount
-
                             WHEN transaction_type = 'expense'
                                 THEN -amount
-
                             ELSE 0
                         END
                     ),
@@ -114,7 +118,10 @@ def calculate_balance(user_id):
         connection.close()
 
 
-def get_single_transaction(user_id, transaction_id):
+def get_single_transaction(
+    user_id: int,
+    transaction_id: int
+) -> sqlite3.Row | None:
 
     connection = get_connection()
 
@@ -133,6 +140,7 @@ def get_single_transaction(user_id, transaction_id):
             FROM transactions t
             LEFT JOIN categories c
                 ON t.category_id = c.id
+                AND t.user_id = c.user_id
             WHERE t.user_id = ?
             AND t.id = ?
         """, (user_id, transaction_id))
@@ -143,7 +151,10 @@ def get_single_transaction(user_id, transaction_id):
         connection.close()
 
 
-def get_transaction_after_date(user_id, date):
+def get_transaction_after_date(
+    user_id: int,
+    date: datetime
+) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -151,65 +162,67 @@ def get_transaction_after_date(user_id, date):
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT * FROM transactions
+            SELECT *
+            FROM transactions
             WHERE created_at >= ?
             AND user_id = ?
             ORDER BY created_at ASC
-        """, (date, user_id))
+        """, (date.isoformat(), user_id))
 
-        result = cursor.fetchall()
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
-        
-def get_transactions_between_dates(user_id, start_date, end_date):
+
+def get_transactions_between_dates(
+    user_id: int,
+    start_date: datetime,
+    end_date: datetime
+) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
     try:
-
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT * FROM transactions
+            SELECT *
+            FROM transactions
             WHERE created_at >= ?
             AND created_at < ?
             AND user_id = ?
             ORDER BY created_at ASC
-        """, (start_date, end_date, user_id))
+        """, (start_date.isoformat(), end_date.isoformat(), user_id))
 
-        result = cursor.fetchall()
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def get_recent_transactions(user_id):
+def get_recent_transactions(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
     try:
-
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT * FROM transactions
+            SELECT *
+            FROM transactions
             WHERE created_at >= date('now', '-7 days')
                 AND user_id = ?
             ORDER BY created_at DESC
         """, (user_id,))
 
-        result = cursor.fetchall()
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def get_transaction_dates(user_id):
+def get_transaction_dates(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -227,22 +240,22 @@ def get_transaction_dates(user_id):
             WHERE user_id = ?
         """, (user_id,))
 
-        result = cursor.fetchall()
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
 def update_transaction(
-    user_id,
-    transaction_id,
-    amount,
-    transaction_type,
-    description,
-    category_id,
-    account
-):
+    user_id: int,
+    transaction_id: int,
+    amount: float,
+    transaction_type: TransactionType,
+    description: str | None,
+    category_id: int | None,
+    account: str
+) -> sqlite3.Row | None:
+
     connection = get_connection()
 
     try:
@@ -282,7 +295,10 @@ def update_transaction(
         connection.close()
 
 
-def delete_transaction(user_id, transaction_id):
+def delete_transaction(
+    user_id: int,
+    transaction_id: int
+) -> bool:
 
     connection = get_connection()
 
@@ -296,12 +312,16 @@ def delete_transaction(user_id, transaction_id):
                 AND id = ?
             """, (user_id, transaction_id))
 
+            return cursor.rowcount > 0
+
     finally:
         connection.close()
 
 
-
-def get_transaction_by_type(user_id, transaction_type):
+def get_transaction_by_type(
+    user_id: int,
+    transaction_type: TransactionType
+) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -309,24 +329,28 @@ def get_transaction_by_type(user_id, transaction_type):
         cursor = connection.cursor()
 
         cursor.execute("""
-            SELECT * FROM transactions
+            SELECT *
+            FROM transactions
             WHERE user_id = ?
             AND transaction_type = ?
-        """, (user_id, transaction_type))
+        """, (user_id, transaction_type.value))
 
-        result = cursor.fetchall()
-
-        return result
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def get_transaction_by_category(user_id, category_name):
+def get_transaction_by_category(
+    user_id: int,
+    category_name: str
+) -> list[sqlite3.Row]:
+
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
+
         cursor.execute("""
             SELECT
                 t.id,
@@ -350,5 +374,3 @@ def get_transaction_by_category(user_id, category_name):
 
     finally:
         connection.close()
-
-

@@ -1,7 +1,8 @@
 from app.database.connection import get_connection
+import sqlite3
 
 
-def get_goal_process(user_id):
+def get_goal_process(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -28,7 +29,7 @@ def get_goal_process(user_id):
         connection.close()
 
 
-def get_completed_goals(user_id):
+def get_completed_goals(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
@@ -54,12 +55,13 @@ def get_completed_goals(user_id):
         connection.close()
 
 
-def get_ongoing_goals(user_id):
+def get_ongoing_goals(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
 
     try:
         cursor = connection.cursor()
+
         cursor.execute("""
             SELECT
                 id,
@@ -79,6 +81,3 @@ def get_ongoing_goals(user_id):
 
     finally:
         connection.close()
-
-
-

@@ -1,12 +1,8 @@
 from app.database.connection import get_connection
+from app.schemas import UserResponse
 from datetime import datetime
-from app.schemas import (
-    UserCreate,
-    UserLogin,
-    UserUpdate,
-    UserResponse,
-    PasswordChange,
-)
+import sqlite3
+
 
 def email_exists(email: str) -> bool:
     connection = get_connection()
@@ -27,8 +23,8 @@ def email_exists(email: str) -> bool:
     finally:
         connection.close()
 
-    
-def get_user_by_email(email: str) -> dict | None:
+
+def get_user_by_email(email: str) -> sqlite3.Row | None:
     connection = get_connection()
 
     try:
@@ -40,9 +36,7 @@ def get_user_by_email(email: str) -> dict | None:
             WHERE email = ?
         """, (email,))
 
-        user = cursor.fetchone()
-
-        return user
+        return cursor.fetchone()
 
     finally:
         connection.close()
@@ -78,35 +72,9 @@ def create_user(email: str, password_hash: str) -> UserResponse:
 
     finally:
         connection.close()
-    
-
-# def update_user(...):
-#     ...
-
-# def delete_user(...):
-#     ...
 
 
-def get_user_by_id(user_id):
-
-    connection = get_connection()
-
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT * FROM users
-            WHERE id = ?
-            """,(user_id,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
-
-
-def get_user_by_email(email):
-
+def get_user_by_id(user_id: int) -> sqlite3.Row | None:
     connection = get_connection()
 
     try:
@@ -115,8 +83,8 @@ def get_user_by_email(email):
         cursor.execute("""
             SELECT *
             FROM users
-            WHERE email = ?
-            """, (email,))
+            WHERE id = ?
+        """, (user_id,))
 
         return cursor.fetchone()
 
@@ -124,7 +92,7 @@ def get_user_by_email(email):
         connection.close()
 
 
-def get_user_by_google_id(google_id):
+def get_user_by_google_id(google_id: str) -> sqlite3.Row | None:
     connection = get_connection()
 
     try:
@@ -142,7 +110,11 @@ def get_user_by_google_id(google_id):
         connection.close()
 
 
-def create_google_user(email, google_id):
+def create_google_user(
+    email: str,
+    google_id: str
+) -> sqlite3.Row:
+
     connection = get_connection()
 
     try:
@@ -165,27 +137,10 @@ def create_google_user(email, google_id):
         connection.close()
 
 
-def get_user_by_id(user_id):
-
-    connection = get_connection()
-
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-        SELECT * FROM users
-        WHERE id = ?
-        """, (user_id,))
-
-        user = cursor.fetchone()
-
-        return user
-
-    finally:
-        connection.close()
-
-
-def update_user_profile(user_id, email):
+def update_user_profile(
+    user_id: int,
+    email: str
+) -> sqlite3.Row | None:
 
     connection = get_connection()
 
@@ -206,18 +161,16 @@ def update_user_profile(user_id, email):
             WHERE id = ?
         """, (user_id,))
 
-        user = cursor.fetchone()
-
-        return user
+        return cursor.fetchone()
 
     finally:
         connection.close()
-    
 
-def delete_user_account(user_id):
+
+def delete_user_account(user_id: int) -> bool:
 
     connection = get_connection()
-    
+
     try:
         cursor = connection.cursor()
 
@@ -228,18 +181,7 @@ def delete_user_account(user_id):
 
         connection.commit()
 
+        return cursor.rowcount > 0
+
     finally:
         connection.close()
-
-
-
-
-
-
-
-
-
-
-
-
-    

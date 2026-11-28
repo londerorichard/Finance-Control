@@ -1,9 +1,11 @@
 from app.database.connection import get_connection
+import sqlite3
 
-def get_dashboard_summary(user_id):
+
+def get_dashboard_summary(user_id: int) -> sqlite3.Row | None:
 
     connection = get_connection()
-    
+
     try:
         cursor = connection.cursor()
 
@@ -35,18 +37,16 @@ def get_dashboard_summary(user_id):
             WHERE user_id = ?
         """, (user_id,))
 
-        summary = cursor.fetchone()
-
-        return summary
+        return cursor.fetchone()
 
     finally:
         connection.close()
 
 
-def get_recent_transactions(user_id):
+def get_recent_transactions(user_id: int) -> list[sqlite3.Row]:
 
     connection = get_connection()
-        
+
     try:
         cursor = connection.cursor()
 
@@ -56,7 +56,7 @@ def get_recent_transactions(user_id):
                 t.amount,
                 t.transaction_type,
                 t.description,
-                t.created_at,   
+                t.created_at,
                 t.account,
                 COALESCE(c.name, 'Uncategorized') AS category_name
             FROM transactions AS t
@@ -68,28 +68,10 @@ def get_recent_transactions(user_id):
             LIMIT 5
         """, (user_id,))
 
-        recent_transactions = cursor.fetchall()
-
-        return recent_transactions
+        return cursor.fetchall()
 
     finally:
         connection.close()
 
 
-def dashboard_statistics(user_id):
-
-    connection = get_connection()
-        
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            
-        """, (user_id,))
-
-
-    finally:
-        connection.close()
-
-
-
+# def dashboard_statistics(user_id: int) -> list[sqlite3.Row]:

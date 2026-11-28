@@ -1,5 +1,6 @@
 import httpx
 
+from typing import TypedDict
 from fastapi import APIRouter, HTTPException, Query
 
 from app.repositories.news_repository import (
@@ -7,6 +8,20 @@ from app.repositories.news_repository import (
     get_news_by_symbol,
     search_financial_news,
 )
+
+
+class NewsResponse(TypedDict):
+    count: int
+    articles: list[dict]
+
+
+class SymbolNewsResponse(NewsResponse):
+    symbol: str
+
+
+class SearchNewsResponse(NewsResponse):
+    query: str
+
 
 router = APIRouter(
     prefix="/news",
@@ -17,7 +32,8 @@ router = APIRouter(
 @router.get("/")
 async def read_financial_news(
     limit: int = Query(default=3, ge=1, le=3),
-):
+) -> NewsResponse:
+
     try:
         articles = await get_financial_news(limit=limit)
 
@@ -49,7 +65,8 @@ async def read_financial_news(
 async def read_news_by_symbol(
     symbol: str,
     limit: int = Query(default=3, ge=1, le=3),
-):
+) -> SymbolNewsResponse:
+
     try:
         articles = await get_news_by_symbol(
             symbol=symbol,
@@ -85,7 +102,8 @@ async def read_news_by_symbol(
 async def search_news(
     query: str = Query(min_length=2, max_length=100),
     limit: int = Query(default=3, ge=1, le=3),
-):
+) -> SearchNewsResponse:
+
     try:
         articles = await search_financial_news(
             query=query,
