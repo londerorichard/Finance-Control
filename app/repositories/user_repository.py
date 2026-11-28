@@ -1,187 +1,113 @@
 from app.database.connection import get_connection
 from app.schemas import UserResponse
-from datetime import datetime
-import sqlite3
+from psycopg.rows import dict_row
 
 
 def email_exists(email: str) -> bool:
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT 1
+                FROM users
+                WHERE email = %s
+            """, (email,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT 1
-            FROM users
-            WHERE email = ?
-        """, (email,))
-
-        user = cursor.fetchone()
-
-        return user is not None
-
-    finally:
-        connection.close()
+            return cursor.fetchone() is not None
 
 
-def get_user_by_email(email: str) -> sqlite3.Row | None:
-    connection = get_connection()
+def get_user_by_email(email: str) -> dict | None:
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT *
+                FROM users
+                WHERE email = %s
+            """, (email,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT *
-            FROM users
-            WHERE email = ?
-        """, (email,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
 def create_user(email: str, password_hash: str) -> UserResponse:
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO users (email, password_hash)
+                VALUES (%s, %s)
+                RETURNING id, email;
+            """, (email, password_hash))
 
-    try:
-        cursor = connection.cursor()
+            user = cursor.fetchone()
 
-        cursor.execute("""
-            INSERT INTO users (
-                email,
-                password_hash,
-                created_at
+            return UserResponse(
+                id=user[0],
+                email=user[1]
             )
-            VALUES (?, ?, ?)
-            RETURNING id, email
-        """, (
-            email,
-            password_hash,
-            datetime.now().isoformat()
-        ))
-
-        user = cursor.fetchone()
-        connection.commit()
-
-        return UserResponse(
-            id=user["id"],
-            email=user["email"]
-        )
-
-    finally:
-        connection.close()
 
 
-def get_user_by_id(user_id: int) -> sqlite3.Row | None:
-    connection = get_connection()
+def get_user_by_id(user_id: int) -> dict | None:
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT *
+                FROM users
+                WHERE id = %s
+            """, (user_id,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT *
-            FROM users
-            WHERE id = ?
-        """, (user_id,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
-def get_user_by_google_id(google_id: str) -> sqlite3.Row | None:
-    connection = get_connection()
+def get_user_by_google_id(google_id: str) -> dict | None:
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT *
+                FROM users
+                WHERE google_id = %s
+            """, (google_id,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT *
-            FROM users
-            WHERE google_id = ?
-        """, (google_id,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
 def create_google_user(
     email: str,
     google_id: str
-) -> sqlite3.Row:
+) -> dict:
 
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                INSERT INTO users (email, google_id)
+                VALUES (%s, %s)
+                RETURNING id, email, google_id, created_at;
+            """, (email, google_id))
 
-    try:
-        cursor = connection.cursor()
-
-        created_at = datetime.now().isoformat()
-
-        cursor.execute("""
-            INSERT INTO users (email, google_id, created_at)
-            VALUES (?, ?, ?)
-            RETURNING id, email, google_id, created_at
-        """, (email, google_id, created_at))
-
-        user = cursor.fetchone()
-        connection.commit()
-
-        return user
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
 def update_user_profile(
     user_id: int,
     email: str
-) -> sqlite3.Row | None:
+) -> dict | None:
 
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                UPDATE users
+                SET email = %s
+                WHERE id = %s
+                RETURNING *;
+            """, (email, user_id))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            UPDATE users
-            SET email = ?
-            WHERE id = ?
-        """, (email, user_id))
-
-        connection.commit()
-
-        cursor.execute("""
-            SELECT *
-            FROM users
-            WHERE id = ?
-        """, (user_id,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
 def delete_user_account(user_id: int) -> bool:
 
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                DELETE FROM users
+                WHERE id = %s;
+            """, (user_id,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            DELETE FROM users
-            WHERE id = ?
-        """, (user_id,))
-
-        connection.commit()
-
-        return cursor.rowcount > 0
-
-    finally:
-        connection.close()
+            return cursor.rowcount > 0

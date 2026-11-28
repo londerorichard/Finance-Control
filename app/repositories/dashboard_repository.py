@@ -1,77 +1,65 @@
+from psycopg.rows import dict_row
 from app.database.connection import get_connection
-import sqlite3
 
 
-def get_dashboard_summary(user_id: int) -> sqlite3.Row | None:
+def get_dashboard_summary(user_id: int) -> dict | None:
 
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'expense'
+                                THEN amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS total_expenses,
 
-    try:
-        cursor = connection.cursor()
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'income'
+                                THEN amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS total_income,
 
-        cursor.execute("""
-            SELECT 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN transaction_type = 'expense'
-                            THEN amount
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS total_expenses,
+                    COUNT(id) AS transaction_count
 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN transaction_type = 'income'
-                            THEN amount
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS total_income,
+                FROM transactions
+                WHERE user_id = %s;
+            """, (user_id,))
 
-                COUNT(id) AS transaction_count
-
-            FROM transactions
-            WHERE user_id = ?
-        """, (user_id,))
-
-        return cursor.fetchone()
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
-def get_recent_transactions(user_id: int) -> list[sqlite3.Row]:
+def get_recent_transactions(user_id: int) -> list[dict]:
 
-    connection = get_connection()
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT
+                    t.id,
+                    t.amount,
+                    t.transaction_type,
+                    t.description,
+                    t.created_at,
+                    t.account,
+                    COALESCE(c.name, 'Uncategorized') AS category_name
+                FROM transactions AS t
+                LEFT JOIN categories AS c
+                    ON t.category_id = c.id
+                    AND t.user_id = c.user_id
+                WHERE t.user_id = %s
+                ORDER BY t.created_at DESC
+                LIMIT 5;
+            """, (user_id,))
 
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT
-                t.id,
-                t.amount,
-                t.transaction_type,
-                t.description,
-                t.created_at,
-                t.account,
-                COALESCE(c.name, 'Uncategorized') AS category_name
-            FROM transactions AS t
-            LEFT JOIN categories AS c
-                ON t.category_id = c.id
-                AND t.user_id = c.user_id
-            WHERE t.user_id = ?
-            ORDER BY t.created_at DESC
-            LIMIT 5
-        """, (user_id,))
-
-        return cursor.fetchall()
-
-    finally:
-        connection.close()
+            return cursor.fetchall()
 
 
 # def dashboard_statistics(user_id: int) -> list[sqlite3.Row]:
