@@ -5,7 +5,6 @@ from app.auth.oauth import oauth
 from app.auth.jwt import create_access_token
 from app.auth.dependency import get_current_user
 
-import sqlite3
 
 from app.schemas import (
     UserCreate,
@@ -18,11 +17,12 @@ from app.schemas import (
 from app.repositories.user_repository import (
     create_user,
     change_password,
-    login_user,
     get_user_by_google_id,
     get_user_by_email,
     create_google_user,
 )
+
+from app.services.auth_service import login_user
 
 from app.exceptions.exceptions import InvalidCredentialsError
 

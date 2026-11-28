@@ -111,3 +111,27 @@ def delete_user_account(user_id: int) -> bool:
             """, (user_id,))
 
             return cursor.rowcount > 0
+
+
+def change_password(user_id: int, password_hash: str) -> bool:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                UPDATE users
+                SET password_hash = %s
+                WHERE id = %s;
+            """, (password_hash, user_id))
+
+            return cursor.rowcount > 0
+        
+
+def update_password_hash(user_id: int, password_hash: str) -> bool:
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                UPDATE users
+                SET password_hash = %s
+                WHERE id = %s;
+            """, (password_hash, user_id))
+
+            return cursor.rowcount > 0

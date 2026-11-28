@@ -1,75 +1,82 @@
-import sqlite3
 import pytest
 
 from fastapi.testclient import TestClient
 
-import app.repositories.auth_repository as auth_repository
-import app.repositories.transaction_repository as transaction_repository
-
+from app.main import app
 from app.database.connection import get_connection
 from app.database.setup import create_tables
 
-from app.main import app
+# Import repositories that access the database
+import app.repositories.user_repository as auth_repository
+import app.repositories.transaction_repository as transaction_repository
+import app.repositories.categories_repository as category_repository
+import app.repositories.goal_repository as goal_repository
 
 
-@pytest.fixture
-def test_db(tmp_path):
-    db_path = tmp_path / "test_finance.db"
+# ==========================================================================
+# DATABASE FIXTURES
+# ==========================================================================
 
-    create_tables(str(db_path))
+@pytest.fixture(scope="session")
+def test_db():
+    """
+    Prepare the PostgreSQL test database.
 
-    return str(db_path)
+    The database must already exist.
+    """
+    create_tables()
+
+    yield
 
 
 @pytest.fixture
 def db_connection(test_db):
-    connection = get_connection(test_db)
+    """
+    Provide a database connection for individual tests.
+    """
+    connection = get_connection()
 
     yield connection
 
     connection.close()
 
 
-@pytest.fixture
-def test_auth_db(test_db, monkeypatch):
-    def get_test_connection():
-        return get_connection(test_db)
+# ==========================================================================
+# REPOSITORY CONNECTION FIXTURES
+# ==========================================================================
 
-    monkeypatch.setattr(
+@pytest.fixture
+def test_repository_db(monkeypatch):
+    """
+    Ensure repositories use the test database connection.
+    """
+
+    def get_test_connection():
+        return get_connection()
+
+    repositories = [
         auth_repository,
-        "get_connection",
-        get_test_connection
-    )
+        transaction_repository,
+        category_repository,
+        goal_repository,
+    ]
 
+    for repository in repositories:
+        monkeypatch.setattr(
+            repository,
+            "get_connection",
+            get_test_connection
+        )
+
+
+# ==========================================================================
+# FASTAPI CLIENT FIXTURE
+# ==========================================================================
 
 @pytest.fixture
-def test_transaction_db(test_db, monkeypatch):
-    def get_test_connection():
-        return get_connection(test_db)
-
-    monkeypatch.setattr(
-        transaction_repository,
-        "get_connection",
-        get_test_connection
-    )
-
-
-@pytest.fixture
-def client(test_db, monkeypatch):
-    def get_test_connection():
-        return get_connection(test_db)
-
-    monkeypatch.setattr(
-        auth_repository,
-        "get_connection",
-        get_test_connection
-    )
-
-    monkeypatch.setattr(
-        transaction_repository,
-        "get_connection",
-        get_test_connection
-    )
-
+def client(test_db, test_repository_db):
+    """
+    Provide a TestClient for API integration tests.
+    """
     with TestClient(app) as test_client:
         yield test_client

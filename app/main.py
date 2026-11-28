@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.logging_config import configure_logging
+from app.database.setup import create_tables
+
 from app.routers import (
     users,
     categories,
@@ -28,6 +30,8 @@ BASE_DIR = Path(__file__).resolve().parent
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Application starting")
+
+    create_tables()
 
     yield
 
