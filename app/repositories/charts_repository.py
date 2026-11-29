@@ -22,11 +22,11 @@ def income_expense_chart(user_id: int) -> list[dict]:
                     ) AS total_expenses
                 FROM transactions
                 WHERE user_id = %s
-                GROUP BY DATE_TRUNC('month', created_at)
-                ORDER BY DATE_TRUNC('month', created_at) DESC;
+                GROUP BY TO_CHAR(created_at, 'YYYY-MM')
+                ORDER BY month DESC;
             """, (user_id,))
 
-            return cursor.fetchall() 
+            return cursor.fetchall()
 
 
 def category_expenses_chart(user_id: int) -> list[dict]:

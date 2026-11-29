@@ -10,6 +10,7 @@ from app.repositories.categories_repository import (
 )
 
 from app.repositories.user_repository import create_user
+from app.schemas import UpdateCategory
 
 
 @pytest.fixture
@@ -46,32 +47,35 @@ def test_get_category_by_name(db_connection, test_user):
 
 
 def test_get_category_for_user(db_connection, test_user):
-    create_category("Food", test_user.id)
-    create_category("Transport", test_user.id)
+    category_id = create_category("Food", test_user.id)
 
-    categories = get_category_for_user(test_user.id)
+    category = get_category_for_user(category_id, test_user.id)
 
-    assert len(categories) == 2
-    assert {category["name"] for category in categories} == {
-        "Food",
-        "Transport",
-    }
+    assert category is not None
+    assert category["id"] == category_id
+    assert category["name"] == "Food"
+    assert category["user_id"] == test_user.id
 
 
 def test_update_category(db_connection, test_user):
     category_id = create_category("Food", test_user.id)
 
+    category_data = UpdateCategory(name="Restaurants")
+
     result = update_category(
         category_id,
-        test_user.id,
-        "Restaurants"
+        category_data,
+        test_user.id
     )
 
     assert result is True
 
-    category = get_category_by_id(category_id, test_user.id)
+    updated_category = get_category_for_user(
+        category_id,
+        test_user.id
+    )
 
-    assert category["name"] == "Restaurants"
+    assert updated_category["name"] == "Restaurants"
 
 
 def test_delete_category(db_connection, test_user):

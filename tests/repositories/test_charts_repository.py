@@ -49,14 +49,28 @@ def test_income_expense_chart(db_connection, test_user):
         account="Bank",
     )
 
+    with db_connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT id, user_id, amount, transaction_type FROM transactions"
+        )
+        print("TEST DATABASE:", cursor.fetchall())
+
+    with db_connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT * FROM transactions WHERE user_id = %s",
+            (test_user.id,)
+        )
+        print(cursor.fetchall())
+
     chart = income_expense_chart(test_user.id)
 
     assert chart is not None
     assert len(chart) >= 1
 
     # Adapt these keys to your actual repository response.
-    assert chart[0]["income"] == Decimal("3000.00")
-    assert chart[0]["expenses"] == Decimal("500.00")
+    assert chart[0]["total_income"] == Decimal("3000.00")
+    assert chart[0]["total_expenses"] == Decimal("500.00")
+    assert chart[0]["month"] is not None
 
 
 def test_income_expense_chart_without_transactions(
@@ -98,8 +112,8 @@ def test_category_expenses_chart(
     chart = category_expenses_chart(test_user.id)
 
     assert len(chart) == 1
-    assert chart[0]["category"] == "Food"
-    assert chart[0]["total"] == Decimal("200.00")
+    assert chart[0]["category_name"] == "Food"
+    assert chart[0]["category_amount_total"] == Decimal("200.00")
 
 
 def test_category_expenses_chart_without_transactions(
@@ -183,4 +197,4 @@ def test_charts_are_user_specific(db_connection, test_user):
     chart = income_expense_chart(test_user.id)
 
     assert len(chart) == 1
-    assert chart[0]["income"] == Decimal("1000.00")
+    assert chart[0]["total_income"] == Decimal("1000.00")

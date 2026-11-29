@@ -1,6 +1,12 @@
 from app.database.connection import get_connection
 from psycopg.rows import dict_row
 
+# create_goal,
+#     get_goal_by_id,
+#     get_goals_by_user,
+#     update_goal,
+#     delete_goal,
+#     get_goal_progress,
 
 def get_goal_process(user_id: int) -> list[dict]:
 

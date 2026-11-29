@@ -28,6 +28,16 @@ def get_dashboard_summary(user_id: int) -> dict | None:
                         ), 0
                     ) AS total_income,
 
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'income' THEN amount
+                                WHEN transaction_type = 'expense' THEN -amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS balance,
+
                     COUNT(id) AS transaction_count
 
                 FROM transactions

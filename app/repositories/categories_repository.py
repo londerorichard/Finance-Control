@@ -16,7 +16,11 @@ def create_category(name: str, user_id: int) -> int:
             return cursor.fetchone()[0]
 
 
-def update_category(category: UpdateCategory, user_id: int) -> bool:
+def update_category(
+    category_id: int,
+    category: UpdateCategory,
+    user_id: int
+) -> bool:
 
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -25,7 +29,7 @@ def update_category(category: UpdateCategory, user_id: int) -> bool:
                 SET name = %s
                 WHERE id = %s
                   AND user_id = %s
-            """, (category.name, category.id, user_id))
+            """, (category.name, category_id, user_id))
 
             return cursor.rowcount > 0
 

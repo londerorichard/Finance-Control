@@ -32,7 +32,7 @@ def create_transaction(
             """, (
                 user_id,
                 amount,
-                transaction_type.value,
+                transaction_type,
                 description,
                 category_id,
                 account
@@ -214,7 +214,7 @@ def update_transaction(
                 RETURNING *;
             """, (
                 amount,
-                transaction_type.value,
+                transaction_type,
                 description,
                 category_id,
                 account,
@@ -281,7 +281,7 @@ def get_transaction_by_category(
                     ON t.category_id = c.id
                     AND c.user_id = t.user_id
                 WHERE t.user_id = %s
-                  AND c.name = %s
+                  AND c.id = %s
                 ORDER BY t.created_at DESC;
             """, (user_id, category_name))
 
