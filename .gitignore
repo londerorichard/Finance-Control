@@ -128,3 +128,5 @@ Desktop.ini
 .idea/
 *.swp
 *.swo
+
+__pycache__/
