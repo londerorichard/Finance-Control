@@ -1,95 +1,75 @@
+from psycopg.rows import dict_row
 from app.database.connection import get_connection
 
-def get_dashboard_summary(user_id):
 
-    connection = get_connection()
-    
-    try:
-        cursor = connection.cursor()
+def get_dashboard_summary(user_id: int) -> dict | None:
 
-        cursor.execute("""
-            SELECT 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN transaction_type = 'expense'
-                            THEN amount
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS total_expenses,
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'expense'
+                                THEN amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS total_expenses,
 
-                COALESCE(
-                    SUM(
-                        CASE
-                            WHEN transaction_type = 'income'
-                            THEN amount
-                            ELSE 0
-                        END
-                    ), 0
-                ) AS total_income,
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'income'
+                                THEN amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS total_income,
 
-                COUNT(id) AS transaction_count
+                    COALESCE(
+                        SUM(
+                            CASE
+                                WHEN transaction_type = 'income' THEN amount
+                                WHEN transaction_type = 'expense' THEN -amount
+                                ELSE 0
+                            END
+                        ), 0
+                    ) AS balance,
 
-            FROM transactions
-            WHERE user_id = ?
-        """, (user_id,))
+                    COUNT(id) AS transaction_count
 
-        summary = cursor.fetchone()
+                FROM transactions
+                WHERE user_id = %s;
+            """, (user_id,))
 
-        return summary
-
-    finally:
-        connection.close()
-
-
-def get_recent_transactions(user_id):
-
-    connection = get_connection()
-        
-    try:
-        cursor = connection.cursor()
-
-        cursor.execute("""
-            SELECT
-                t.id,
-                t.amount,
-                t.transaction_type,
-                t.description,
-                t.created_at,   
-                t.account,
-                COALESCE(c.name, 'Uncategorized') AS category_name
-            FROM transactions AS t
-            LEFT JOIN categories AS c
-                ON t.category_id = c.id
-                AND t.user_id = c.user_id
-            WHERE t.user_id = ?
-            ORDER BY t.created_at DESC
-            LIMIT 5
-        """, (user_id,))
-
-        recent_transactions = cursor.fetchall()
-
-        return recent_transactions
-
-    finally:
-        connection.close()
+            return cursor.fetchone()
 
 
-def dashboard_statistics(user_id):
+def get_recent_transactions(user_id: int) -> list[dict]:
 
-    connection = get_connection()
-        
-    try:
-        cursor = connection.cursor()
+    with get_connection() as connection:
+        with connection.cursor(row_factory=dict_row) as cursor:
+            cursor.execute("""
+                SELECT
+                    t.id,
+                    t.amount,
+                    t.transaction_type,
+                    t.description,
+                    t.created_at,
+                    t.account,
+                    COALESCE(c.name, 'Uncategorized') AS category_name
+                FROM transactions AS t
+                LEFT JOIN categories AS c
+                    ON t.category_id = c.id
+                    AND t.user_id = c.user_id
+                WHERE t.user_id = %s
+                ORDER BY t.created_at DESC
+                LIMIT 5;
+            """, (user_id,))
 
-        cursor.execute("""
-            
-        """, (user_id,))
+            return cursor.fetchall()
 
 
-    finally:
-        connection.close()
-
-
-
+# def dashboard_statistics(user_id: int) -> list[sqlite3.Row]:

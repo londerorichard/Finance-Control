@@ -15,7 +15,8 @@ MARKETAUX_API_TOKEN = os.getenv("MARKETAUX_API_TOKEN")
 async def get_financial_news(
     limit: int = 3,
     language: str = "en",
-):
+) -> list[dict]:
+
     if not MARKETAUX_API_TOKEN:
         raise RuntimeError("MARKETAUX_API_TOKEN is not configured.")
 
@@ -41,7 +42,8 @@ async def get_financial_news(
 async def get_news_by_symbol(
     symbol: str,
     limit: int = 3,
-):
+) -> list[dict]:
+
     if not MARKETAUX_API_TOKEN:
         raise RuntimeError("MARKETAUX_API_TOKEN is not configured.")
 
@@ -68,7 +70,8 @@ async def get_news_by_symbol(
 async def search_financial_news(
     query: str,
     limit: int = 3,
-):
+) -> list[dict]:
+
     if not MARKETAUX_API_TOKEN:
         raise RuntimeError("MARKETAUX_API_TOKEN is not configured.")
 

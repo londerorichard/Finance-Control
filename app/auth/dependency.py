@@ -1,9 +1,10 @@
 from fastapi import HTTPException, status, Request
 from app.auth.jwt import decode_token
-from app.repositories.auth_repository import get_user_by_id
+from app.repositories.user_repository import get_user_by_id
+from app.schemas import CurrentUser
 
 
-def get_current_user(request: Request):
+def get_current_user(request: Request) -> CurrentUser:
     token = request.cookies.get("access_token")
 
     if not token:
@@ -44,4 +45,7 @@ def get_current_user(request: Request):
             detail="User not found",
         )
 
-    return user
+    return {
+        "id": user["id"],
+        "email": user["email"]
+    }

@@ -1,31 +1,37 @@
-from fastapi import APIRouter, HTTPException, Depends, Request, Response
+from fastapi import APIRouter, HTTPException, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
+
 from app.auth.oauth import oauth
 from app.auth.jwt import create_access_token
 from app.auth.dependency import get_current_user
-import sqlite3
+
+
 from app.schemas import (
     UserCreate,
     UserLogin,
-    UserUpdate,
     UserResponse,
     PasswordChange,
-    Token
+    CurrentUser
 )
-from app.repositories.auth_repository import (
-    create_user, 
-    change_password, 
-    login_user, 
-    get_user_by_google_id, 
+
+from app.repositories.user_repository import (
+    create_user,
+    change_password,
+    get_user_by_google_id,
     get_user_by_email,
-    create_google_user
-    )
+    create_google_user,
+)
+
+from app.services.auth_service import login_user
+
+from app.exceptions.exceptions import InvalidCredentialsError
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+
 @router.post("/register", response_model=UserResponse, status_code=201)
-def register_user(new_user: UserCreate):
+def register_user(new_user: UserCreate) -> UserResponse:
 
     try:
         return create_user(
@@ -44,19 +50,18 @@ def register_user(new_user: UserCreate):
 def login_user_endpoint(
     user_data: UserLogin,
     response: Response
-):
-    user = login_user(
-        user_data.email,
-        user_data.password
-    )
+) -> dict[str, str]:
 
-    if user is None:
+    try:
+        user = login_user(user_data.email, user_data.password)
+
+    except InvalidCredentialsError:
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
         )
 
-    token = create_access_token(user["id"])
+    token = create_access_token(user.id)
 
     response.set_cookie(
         key="access_token",
@@ -73,16 +78,17 @@ def login_user_endpoint(
 
 @router.get("/me", response_model=UserResponse)
 def get_me(
-    current_user = Depends(get_current_user),
-):
+    current_user: CurrentUser = Depends(get_current_user)
+) -> UserResponse:
+
     return current_user
 
 
 @router.put("/change-password")
 def change_password_endpoint(
     password_data: PasswordChange,
-    current_user=Depends(get_current_user)
-):
+    current_user: CurrentUser = Depends(get_current_user)
+) -> dict[str, str]:
 
     change_password(
         current_user["id"],
@@ -94,7 +100,8 @@ def change_password_endpoint(
 
 
 @router.get("/google")
-async def google_login(request: Request):
+async def google_login(request: Request) -> Response:
+
     redirect_uri = request.url_for("google_callback")
 
     return await oauth.google.authorize_redirect(
@@ -104,7 +111,8 @@ async def google_login(request: Request):
 
 
 @router.get("/google/callback", name="google_callback")
-async def google_callback(request: Request):
+async def google_callback(request: Request) -> Response:
+
     token = await oauth.google.authorize_access_token(request)
 
     user_info = token.get("userinfo")
@@ -161,19 +169,14 @@ async def google_callback(request: Request):
 
 
 @router.post("/logout")
-def logout_user_endpoint(response: Response):
+def logout_user_endpoint(response: Response) -> dict[str, str]:
+
     response.delete_cookie(
         key="access_token",
         path="/",
-        secure=False,  # Match the development cookie settings
+        secure=False,
         httponly=True,
         samesite="lax"
     )
 
     return {"message": "Logged out successfully"}
-
-
-
-# PATCH /auth/update
-# DELETE /auth/delete-account
-

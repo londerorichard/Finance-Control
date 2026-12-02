@@ -11,6 +11,11 @@ from app.repositories.user_repository import (
 )
 
 from app.schemas import UserCreate, UserResponse
+from app.exceptions.exceptions import InvalidCredentialsError
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def register_user(user: UserCreate) -> UserResponse:
@@ -28,17 +33,11 @@ def register_user(user: UserCreate) -> UserResponse:
 def login_user(email: str, password: str) -> UserResponse:
     user = get_user_by_email(email)
 
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid credentials"
-        )
-
     if not verify_password(password, user["password_hash"]):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid credentials"
-        )
+        logger.warning("Login attempt with incorrect password")
+        raise InvalidCredentialsError()
+
+    logger.info("User authenticated successfully")
 
     return UserResponse(
         id=user["id"],

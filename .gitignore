@@ -65,7 +65,6 @@ ENV/
 # =========================
 
 *.db
-*.sqlite3
 
 # Uncomment the line below if you want to keep your database in Git.
 # !database/finance.db

@@ -1,10 +1,16 @@
-import sqlite3
+import os
+
+import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
-def get_connection(db_path="finance.db"):
-    connection = sqlite3.connect(db_path)
-
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-
-    return connection
+def get_connection(dbname=None):
+    return psycopg.connect(
+        host=os.getenv("DB_HOST"),
+        port=os.getenv("DB_PORT"),
+        dbname=dbname or os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )
